@@ -899,7 +899,7 @@ function buildLineText(){
     const start = f.date ? new Date(f.date+'T00:00:00') : null;
     state.cart.rentals.forEach((r,i)=>{
       const m = RENT_MODELS.find(x=>x.id===r.id);
-      L.push(`${i+1}. ${m.name} (${m.scale})`);
+      L.push(`${i+1}. ${m.name}${m.scale && !m.name.includes(m.scale) ? ` (${m.scale})` : ''}`);
       L.push(`   เช่า ${r.days} วัน | ค่าเช่า ฿${fmt(m.p[r.days])} | มัดจำ ฿${fmt(m.deposit)}`);
       if (start){ const e=new Date(start); e.setDate(e.getDate()+r.days); L.push(`   รับ ${thaiDate(start)} → คืน ${thaiDate(e)}`); }
       if (m.status!=='free') L.push(`   ⚠️ สถานะ: ติดคิวเช่า (${m.note || 'แจ้งคิวกับแอดมิน'})`);
