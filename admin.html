@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel | โมเดลเช่าได้</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Noto Sans Thai"', 'system-ui', 'sans-serif'] } } } };
+</script>
+<style>
+  body { font-family: 'Noto Sans Thai', system-ui, sans-serif; }
+</style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen">
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-6">
+    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-600 to-cyan-500 text-white grid place-items-center mx-auto">
+      <i data-lucide="lock" class="w-6 h-6"></i>
+    </div>
+    <h1 class="mt-4 text-xl font-extrabold text-center text-slate-900">เข้าสู่ระบบแอดมิน</h1>
+    <p class="text-xs text-slate-500 text-center mt-1">จัดการโมเดล สินค้า รูปภาพ และข้อมูลร้านค้า</p>
+    <form onsubmit="handleLogin(event)" class="mt-5 space-y-4">
+      <div>
+        <label class="text-xs font-semibold text-slate-600">รหัสผ่านแอดมิน</label>
+        <input id="login-pass" type="password" required placeholder="กรอกรหัสผ่าน (ค่าเริ่มต้น: 1234)" class="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+      <p id="login-err" class="hidden text-xs text-rose-600 font-medium">รหัสผ่านไม่ถูกต้อง ลองใหม่อีกครั้ง</p>
+      <button type="submit" class="w-full bg-slate-900 hover:bg-slate-700 text-white font-bold py-3 rounded-xl transition">เข้าสู่ระบบ</button>
+    </form>
+  </div>
+</div>
+
+<!-- ADMIN APP -->
+<div id="admin-app" class="hidden">
+  <header class="sticky top-0 z-30 bg-slate-900 text-white border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 text-slate-950 grid place-items-center font-extrabold"><i data-lucide="sliders" class="w-5 h-5"></i></span>
+        <div>
+          <div class="font-extrabold text-sm sm:text-base leading-tight">Admin Panel · โมเดลเช่าได้</div>
+          <div class="text-[11px] text-slate-400">แก้ไขข้อมูลผ่านหน้าเว็บ & เตรียมโค้ดสำหรับ GitHub</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="index.html" target="_blank" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1.5 transition">
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>ดูหน้าเช่า
+        </a>
+        <a href="shop.html" target="_blank" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1.5 transition">
+          <i data-lucide="store" class="w-3.5 h-3.5"></i>ดูหน้าร้านค้า
+        </a>
+        <button onclick="logout()" class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-xs font-semibold">ออก</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="max-w-7xl mx-auto px-4 py-6">
+    <!-- Tabs -->
+    <div class="flex flex-wrap gap-2 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
+      <button id="tab-rent" onclick="switchTab('rent')" class="px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 bg-indigo-600 text-white">
+        <i data-lucide="sparkles" class="w-4 h-4"></i>โมเดลให้เช่า (<span id="cnt-rent">0</span>)
+      </button>
+      <button id="tab-shop" onclick="switchTab('shop')" class="px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 text-slate-600 hover:bg-slate-100">
+        <i data-lucide="package" class="w-4 h-4"></i>สินค้าพร้อมขาย (<span id="cnt-shop">0</span>)
+      </button>
+      <button id="tab-settings" onclick="switchTab('settings')" class="px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 text-slate-600 hover:bg-slate-100">
+        <i data-lucide="settings" class="w-4 h-4"></i>ตั้งค่าร้าน & การชำระเงิน
+      </button>
+      <button id="tab-export" onclick="switchTab('export')" class="px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 text-slate-600 hover:bg-slate-100">
+        <i data-lucide="code-2" class="w-4 h-4"></i>Export โค้ดขึ้น GitHub
+      </button>
+      <button onclick="resetAllDefaults()" class="ml-auto px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-1.5">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>คืนค่าเริ่มต้น
+      </button>
+    </div>
+
+    <!-- PANEL 1: RENT MODELS -->
+    <section id="panel-rent" class="mt-6 grid lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 h-fit">
+        <h2 id="rent-form-title" class="font-extrabold text-lg text-slate-900">เพิ่มโมเดลให้เช่าใหม่</h2>
+        <form onsubmit="saveRentModel(event)" class="mt-4 space-y-3 text-sm">
+          <input type="hidden" id="rm-id">
+          <div>
+            <label class="font-semibold text-xs text-slate-600">ชื่อโมเดล *</label>
+            <input id="rm-name" required placeholder="เช่น Bearbrick Lightning McQueen (1000%)" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300">
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="font-semibold text-xs text-slate-600">หมวดหมู่</label>
+              <select id="rm-cat" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="bearbrick">Bearbrick / Cars</option>
+                <option value="toystory">Toy Story</option>
+                <option value="avatar">Avatar</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-semibold text-xs text-slate-600">สถานะ</label>
+              <select id="rm-status" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="free">ว่างให้เช่า</option>
+                <option value="busy">ติดคิวเช่า</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="font-semibold text-xs text-slate-600">สเกล/รุ่น</label>
+              <input id="rm-scale" value="1/1" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+            <div>
+              <label class="font-semibold text-xs text-slate-600">ขนาด</label>
+              <input id="rm-size" value="สูง 35 ซม." class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+            <div>
+              <label class="font-semibold text-xs text-slate-600">Emoji สำรอง</label>
+              <input id="rm-emoji" value="🎭" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300">
+            </div>
+          </div>
+
+          <!-- Image input + upload -->
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="font-semibold text-xs text-slate-700">รูปภาพ (Path ในโฟลเดอร์ picture/ หรืออัปโหลด)</label>
+              <label class="cursor-pointer text-xs font-bold text-indigo-600 hover:underline">
+                อัปโหลดรูป
+                <input type="file" accept="image/*" onchange="handleImageUpload(event, 'rm-img', 'rm-preview')" class="hidden">
+              </label>
+            </div>
+            <input id="rm-img" oninput="updatePreview('rm-img','rm-preview')" placeholder="เช่น picture/t1_2.png" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs">
+            <div class="h-28 rounded-xl bg-white border border-slate-200 grid place-items-center p-2">
+              <img id="rm-preview" src="" alt="ตัวอย่างรูป" onerror="this.style.opacity='0.2'" class="max-h-24 w-auto object-contain">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div><label class="text-[11px] font-semibold text-slate-600">1 วัน</label><input id="rm-p1" type="number" required value="500" class="mt-1 w-full px-2 py-2 rounded-xl border border-slate-300"></div>
+            <div><label class="text-[11px] font-semibold text-slate-600">3 วัน</label><input id="rm-p3" type="number" required value="1300" class="mt-1 w-full px-2 py-2 rounded-xl border border-slate-300"></div>
+            <div><label class="text-[11px] font-semibold text-slate-600">7 วัน</label><input id="rm-p7" type="number" required value="2600" class="mt-1 w-full px-2 py-2 rounded-xl border border-slate-300"></div>
+            <div><label class="text-[11px] font-semibold text-slate-600">14 วัน</label><input id="rm-p14" type="number" required value="4350" class="mt-1 w-full px-2 py-2 rounded-xl border border-slate-300"></div>
+            <div><label class="text-[11px] font-semibold text-cyan-700">มัดจำ</label><input id="rm-dep" type="number" required value="3000" class="mt-1 w-full px-2 py-2 rounded-xl border border-cyan-300"></div>
+          </div>
+
+          <div>
+            <label class="font-semibold text-xs text-slate-600">รายละเอียด</label>
+            <textarea id="rm-desc" rows="2" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl transition">บันทึกรายการ</button>
+            <button type="button" onclick="resetRentForm()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-600 font-semibold">ล้างฟอร์ม</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5">
+        <h2 class="font-extrabold text-lg text-slate-900">รายการโมเดลให้เช่าทั้งหมด</h2>
+        <div id="admin-rent-list" class="mt-4 space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- PANEL 2: SHOP ITEMS -->
+    <section id="panel-shop" class="hidden mt-6 grid lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 h-fit">
+        <h2 id="shop-form-title" class="font-extrabold text-lg text-slate-900">เพิ่ม / แก้ไขสินค้าพร้อมขาย</h2>
+        <form onsubmit="saveShopItem(event)" class="mt-4 space-y-3 text-sm">
+          <input type="hidden" id="si-id">
+          <div><label class="font-semibold text-xs text-slate-600">ชื่อสินค้า *</label><input id="si-name" required class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300"></div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label class="font-semibold text-xs text-slate-600">หมวดหมู่</label>
+              <select id="si-cat" class="mt-1 w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="acc">อุปกรณ์โชว์</option>
+                <option value="desk">โต๊ะทำงาน</option>
+                <option value="life">ไลฟ์สไตล์</option>
+                <option value="other">อื่นๆ</option>
+              </select>
+            </div>
+            <div><label class="font-semibold text-xs text-slate-600">ราคา (บาท) *</label><input id="si-price" type="number" required value="290" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300"></div>
+            <div><label class="font-semibold text-xs text-slate-600">สต็อก *</label><input id="si-stock" type="number" required value="10" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300"></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label class="font-semibold text-xs text-slate-600">Emoji</label><input id="si-emoji" value="📦" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300"></div>
+            <div class="col-span-2"><label class="font-semibold text-xs text-slate-600">รายละเอียด</label><input id="si-desc" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300"></div>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl transition">บันทึกสินค้า</button>
+            <button type="button" onclick="resetShopForm()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-600 font-semibold">ล้างฟอร์ม</button>
+          </div>
+        </form>
+      </div>
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5">
+        <h2 class="font-extrabold text-lg text-slate-900">รายการสินค้าพร้อมขายทั้งหมด</h2>
+        <div id="admin-shop-list" class="mt-4 space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- PANEL 3: SETTINGS -->
+    <section id="panel-settings" class="hidden mt-6 bg-white rounded-2xl border border-slate-200 p-6 max-w-3xl">
+      <h2 class="font-extrabold text-lg text-slate-900">ตั้งค่าข้อมูลร้านค้า & ช่องทางรับเงิน</h2>
+      <form onsubmit="saveSettings(event)" class="mt-4 grid sm:grid-cols-2 gap-4 text-sm">
+        <div><label class="font-semibold text-xs text-slate-600">ชื่อร้าน</label><input id="st-name" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300"></div>
+        <div><label class="font-semibold text-xs text-slate-600">LINE OA</label><input id="st-line" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300"></div>
+        <div><label class="font-semibold text-xs text-slate-600">เบอร์โทรศัพท์</label><input id="st-phone" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300"></div>
+        <div><label class="font-semibold text-xs text-slate-600">เวลาทำการ</label><input id="st-hours" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300"></div>
+        <div><label class="font-semibold text-xs text-slate-600">ธนาคาร / ชื่อบัญชี</label><input id="st-bank" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300"></div>
+        <div><label class="font-semibold text-xs text-slate-600">เลขที่บัญชี</label><input id="st-acc" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300"></div>
+        <div><label class="font-semibold text-xs text-slate-600">พร้อมเพย์ (PromptPay)</label><input id="st-pp" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300"></div>
+        <div><label class="font-semibold text-xs text-slate-600">ค่าส่งพัสดุ (บาท)</label><input id="st-ship-post" type="number" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300"></div>
+        <div class="sm:col-span-2 pt-2">
+          <button type="submit" class="bg-slate-900 hover:bg-slate-700 text-white font-bold px-6 py-2.5 rounded-xl">บันทึกการตั้งค่า</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- PANEL 4: EXPORT FOR GITHUB -->
+    <section id="panel-export" class="hidden mt-6 bg-white rounded-2xl border border-slate-200 p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-extrabold text-lg text-slate-900">Export โค้ดข้อมูลสำหรับอัปเดตลงไฟล์ก่อนขึ้น GitHub</h2>
+          <p class="text-xs text-slate-500 mt-0.5">คัดลอกโค้ด `RENT_MODELS` และ `SHOP_ITEMS` ด้านล่างไปวางทับใน `index.html` และ `shop.html` เพื่อให้ข้อมูลตรงกันทุกเครื่อง</p>
+        </div>
+        <button onclick="copyExportCode()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm flex items-center gap-2">
+          <i data-lucide="copy" class="w-4 h-4"></i>คัดลอกโค้ดทั้งหมด
+        </button>
+      </div>
+      <textarea id="export-code" readonly rows="18" class="mt-4 w-full font-mono text-xs bg-slate-900 text-emerald-300 rounded-xl p-4"></textarea>
+    </section>
+  </div>
+</div>
+
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white px-5 py-3 rounded-xl shadow-xl text-sm font-medium items-center gap-2"></div>
+
+<script>
+const ADMIN_PASS = '1234';
+const STORAGE_KEY_RENT = 'mr_admin_rent_v1';
+const STORAGE_KEY_SHOP = 'mr_admin_shop_v1';
+const STORAGE_KEY_SET  = 'mr_admin_settings_v1';
+
+const DEFAULT_RENT = [
+  { id:'r1',  cat:'bearbrick', name:'Bearbrick Lightning McQueen (1000%)', img:'picture/t1.png',  emoji:'🐻', scale:'1000%',   size:'สูง 70 ซม.', p:{1:1500, 3:3900, 7:7800, 14:13000}, deposit:15000, status:'free', desc:'โมเดลหมี Bearbrick ลาย Lightning McQueen #95 ขนาดใหญ่ 1000% เหมาะตั้งโชว์หน้าร้านและออกงานอีเวนต์', g:'from-red-600 to-rose-700' },
+  { id:'r2',  cat:'bearbrick', name:'Bearbrick Lightning McQueen (400%)',  img:'picture/t4.png',  emoji:'🐻', scale:'400%',    size:'สูง 28 ซม.', p:{1:800,  3:2100, 7:4200, 14:7000},  deposit:8000,  status:'free', desc:'โมเดลหมี Bearbrick ลาย Lightning McQueen #95 ขนาด 400% รายละเอียดคมชัด เงางาม', g:'from-rose-500 to-amber-500' },
+  { id:'r3',  cat:'bearbrick', name:'Crocs Classic Clog McQueen',          img:'picture/t5.png',  emoji:'👟', scale:'Limited', size:'พร็อพถ่ายงาน', p:{1:400,  3:1050, 7:2100, 14:3500},  deposit:3000,  status:'free', desc:'รองเท้า Crocs รุ่นลิมิเต็ดลาย Lightning McQueen #95 สีแดงสด เหมาะเป็นพร็อพถ่ายแฟชั่นและคอนเทนต์', g:'from-red-500 to-orange-500' },
+  { id:'r4',  cat:'toystory',  name:'Buzz Lightyear',                      img:'picture/t6.png',  emoji:'🚀', scale:'Plush',   size:'สูง 45 ซม.', p:{1:800,  3:2100, 7:4200, 14:7000},  deposit:5000,  status:'free', desc:'ตุ๊กตา Buzz Lightyear ลิขสิทธิ์แท้ พร้อมหมวกครอบใสและป้ายแท็ก Toy Story', g:'from-emerald-500 to-indigo-600' },
+  { id:'r5',  cat:'toystory',  name:'Woody Toy Story',                     img:'picture/t7.png',  emoji:'🤠', scale:'1/1',     size:'สูง 40 ซม.', p:{1:800,  3:2100, 7:4200, 14:7000},  deposit:5000,  status:'free', desc:'ตุ๊กตานายอำเภอ Woody พร้อมหมวกคาวบอยครบชุด เหมาะสำหรับตั้งโชว์และถ่ายงานธีม Toy Story', g:'from-amber-500 to-yellow-600' },
+  { id:'r6',  cat:'toystory',  name:'Woody Toy Story (Model B)',           img:'picture/t8.png',  emoji:'🤠', scale:'Action',  size:'สูง 38 ซม.', p:{1:1200, 3:3150, 7:6300, 14:10500}, deposit:8000,  status:'free', desc:'ฟิกเกอร์ Woody รุ่นขยับข้อต่อจัดท่าจับหมวกได้ วัสดุพรีเมียมรายละเอียดสมจริง', g:'from-orange-500 to-amber-600' },
+  { id:'r7',  cat:'toystory',  name:'Woody Toy Story (Model C)',           img:'picture/t10.png', emoji:'🎩', scale:'Prop',    size:'ตั้งโต๊ะ',   p:{1:500,  3:1300, 7:2600, 14:4350},  deposit:3000,  status:'free', desc:'ของสะสมทรงกระบอกลายหน้า Woody สุดน่ารัก เหมาะเป็นพร็อพตกแต่งโต๊ะหรือฉากถ่ายภาพ', g:'from-amber-400 to-stone-500' },
+  { id:'r8',  cat:'toystory',  name:'Buzz Lightyear (Model B)',            img:'picture/t11.png', emoji:'🛸', scale:'Action',  size:'สูง 32 ซม.', p:{1:800,  3:2100, 7:4200, 14:7000},  deposit:5000,  status:'free', desc:'ฟิกเกอร์ Buzz Lightyear รุ่นขยับข้อต่อ จัดท่าทางได้หลากหลาย พร้อมเกราะอวกาศครบชุด', g:'from-lime-500 to-violet-600' },
+  { id:'r9',  cat:'toystory',  name:'Toy Story Bullseye',                  img:'picture/t12.png', emoji:'🐴', scale:'Plush',   size:'สูง 42 ซม.', p:{1:1200, 3:3150, 7:6300, 14:10500}, deposit:8000,  status:'free', desc:'ตุ๊กตาม้า Bullseye คู่หูของ Woody ขนนุ่มละเอียด งานสะสมหายาก', g:'from-amber-600 to-orange-700' },
+  { id:'r10', cat:'avatar',    name:'Model Avatar : Jake Sully',           img:'picture/t14.png', emoji:'🏹', scale:'Statue',  size:'พร้อมฐาน',   p:{1:500,  3:1300, 7:2600, 14:4350},  deposit:3500,  status:'free', desc:'ฟิกเกอร์ Jake Sully จาก Avatar ยืนบนฐานขอนไม้พร้อมอาวุธ รายละเอียดสมจริง', g:'from-cyan-600 to-blue-800' },
+  { id:'r11', cat:'avatar',    name:'Model Avatar : Neytiri',              img:'picture/t13.png', emoji:'🌿', scale:'Statue',  size:'พร้อมฐาน',   p:{1:800,  3:2100, 7:4200, 14:7000},  deposit:5000,  status:'free', desc:'ฟิกเกอร์ Neytiri จาก Avatar ท่าถือธนูบนฐานป่าแพนโดร่า งานปั้นละเอียดระดับสะสม', g:'from-teal-600 to-indigo-800' }
+];
+
+const DEFAULT_SHOP = [
+  { id:'s1', cat:'acc',   name:'ไฟ LED ตั้งโชว์โมเดล (แถบยาว 1 ม.)', emoji:'💡', price:290, stock:24, desc:'ปรับแสงได้ 3 โทน ติดตั้งง่าย', g:'from-amber-200 to-amber-400' },
+  { id:'s2', cat:'acc',   name:'กล่องอะคริลิกใสกันฝุ่น 25 ซม.', emoji:'🧊', price:450, stock:15, desc:'ฝาครอบใสพร้อมฐานสีดำ', g:'from-cyan-100 to-sky-300' },
+  { id:'s3', cat:'acc',   name:'ฐานหมุนโชว์สินค้า 360° ไฟฟ้า', emoji:'🔄', price:390, stock:9,  desc:'รับน้ำหนักได้ 5 กก.', g:'from-emerald-200 to-teal-400' },
+  { id:'s4', cat:'acc',   name:'ไฟ Spotlight ตั้งโต๊ะ ปรับมุมได้', emoji:'🔦', price:350, stock:0,  desc:'ไฟสปอตสำหรับส่องโมเดล (สินค้าหมดชั่วคราว)', g:'from-yellow-200 to-orange-300' },
+  { id:'s5', cat:'desk',  name:'แผ่นรองเมาส์ขนาดใหญ่ Desk Mat', emoji:'🖱️', price:329, stock:32, desc:'ผ้ากันลื่น ขนาด 80×30 ซม.', g:'from-emerald-300 to-emerald-500' },
+  { id:'s6', cat:'desk',  name:'ที่ชาร์จไร้สายแบบแท่นตั้ง 15W', emoji:'🔋', price:499, stock:18, desc:'รองรับมือถือและหูฟังไร้สาย', g:'from-slate-300 to-slate-500' },
+  { id:'s7', cat:'desk',  name:'ไฟ RGB ใต้จอคอม Monitor Light Bar', emoji:'🌈', price:690, stock:11, desc:'ถนอมสายตา ปรับสีได้หลายโหมด', g:'from-fuchsia-300 to-indigo-400' },
+  { id:'s8', cat:'desk',  name:'ฮับ USB-C 7-in-1', emoji:'🔌', price:890, stock:14, desc:'HDMI, USB 3.0, SD card, PD charging', g:'from-zinc-300 to-zinc-500' },
+  { id:'s9', cat:'life',  name:'เสื้อยืดลายโมเดลลิมิเต็ด (Free Size)', emoji:'👕', price:399, stock:27, desc:'ผ้า Cotton 100% สกรีนคมชัด', g:'from-rose-200 to-rose-400' },
+  { id:'s10',cat:'life',  name:'กระเป๋าผ้าแคนวาส Tote', emoji:'👜', price:249, stock:40, desc:'ซิปปิด จุของได้เยอะ', g:'from-amber-200 to-orange-300' },
+  { id:'s11',cat:'life',  name:'แก้วเก็บอุณหภูมิ 500 มล.', emoji:'🥤', price:350, stock:21, desc:'เก็บเย็น 12 ชม. เก็บร้อน 6 ชม.', g:'from-teal-200 to-emerald-400' },
+  { id:'s12',cat:'other', name:'ชุดเครื่องมือประกอบโมเดลมือโปร', emoji:'🛠️', price:590, stock:12, desc:'คีมตัด ปากกาตัดขอบ กระดาษทราย ครบชุด', g:'from-stone-300 to-stone-500' },
+  { id:'s13',cat:'other', name:'กล่องสุ่มของสะสม (Blind Box)', emoji:'🎁', price:199, stock:50, desc:'สุ่มรับของสะสม 1 ชิ้นต่อกล่อง', g:'from-pink-200 to-violet-400' },
+  { id:'s14',cat:'other', name:'สติกเกอร์ & ป้ายตกแต่งชุดใหญ่', emoji:'🏷️', price:89, stock:5,  desc:'แพ็ค 30 แผ่น กันน้ำ', g:'from-lime-200 to-emerald-400' }
+];
+
+const DEFAULT_SETTINGS = {
+  shopName: 'โมเดลเช่าได้',
+  lineId: '@modelrental',
+  phone: '081-234-5678',
+  hours: 'ทุกวัน 10:00 – 20:00 น.',
+  bank: 'ธนาคารกสิกรไทย (ตัวอย่าง)',
+  account: '123-4-56789-0',
+  promptpay: '081-234-5678',
+  postFee: 60
+};
+
+const CAT_GRADIENTS = {
+  bearbrick: 'from-red-600 to-rose-700',
+  toystory: 'from-amber-500 to-orange-600',
+  avatar: 'from-cyan-600 to-blue-800',
+  acc: 'from-amber-200 to-amber-400',
+  desk: 'from-emerald-300 to-emerald-500',
+  life: 'from-rose-200 to-rose-400',
+  other: 'from-stone-300 to-stone-500'
+};
+
+let rentData = [], shopData = [], settingsData = {};
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n || 0).toLocaleString('th-TH');
+function icons(){ if (window.lucide) lucide.createIcons(); }
+function toast(msg){
+  const t = $('toast');
+  t.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>${msg}`;
+  t.classList.remove('hidden'); t.classList.add('flex'); icons();
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>{ t.classList.add('hidden'); t.classList.remove('flex'); }, 2200);
+}
+
+function loadStore(){
+  try { rentData = JSON.parse(localStorage.getItem(STORAGE_KEY_RENT) || 'null') || structuredClone(DEFAULT_RENT); } catch(e){ rentData = structuredClone(DEFAULT_RENT); }
+  try { shopData = JSON.parse(localStorage.getItem(STORAGE_KEY_SHOP) || 'null') || structuredClone(DEFAULT_SHOP); } catch(e){ shopData = structuredClone(DEFAULT_SHOP); }
+  try { settingsData = { ...DEFAULT_SETTINGS, ...(JSON.parse(localStorage.getItem(STORAGE_KEY_SET) || 'null') || {}) }; } catch(e){ settingsData = { ...DEFAULT_SETTINGS }; }
+}
+function saveStore(){
+  localStorage.setItem(STORAGE_KEY_RENT, JSON.stringify(rentData));
+  localStorage.setItem(STORAGE_KEY_SHOP, JSON.stringify(shopData));
+  localStorage.setItem(STORAGE_KEY_SET, JSON.stringify(settingsData));
+  updateCounts();
+  renderExportCode();
+}
+function updateCounts(){
+  $('cnt-rent').textContent = rentData.length;
+  $('cnt-shop').textContent = shopData.length;
+}
+
+function handleLogin(e){
+  e.preventDefault();
+  if ($('login-pass').value === ADMIN_PASS){
+    sessionStorage.setItem('mr_admin_auth', '1');
+    $('login-err').classList.add('hidden');
+    showApp();
+  } else {
+    $('login-err').classList.remove('hidden');
+  }
+}
+function logout(){
+  sessionStorage.removeItem('mr_admin_auth');
+  $('admin-app').classList.add('hidden');
+  $('login-screen').classList.remove('hidden');
+  $('login-pass').value = '';
+}
+function showApp(){
+  $('login-screen').classList.add('hidden');
+  $('admin-app').classList.remove('hidden');
+  loadStore();
+  fillSettingsForm();
+  renderRentList();
+  renderShopList();
+  updateCounts();
+  renderExportCode();
+  icons();
+}
+
+function switchTab(tab){
+  ['rent','shop','settings','export'].forEach(t=>{
+    $('panel-'+t).classList.toggle('hidden', t!==tab);
+    const btn = $('tab-'+t);
+    btn.className = t===tab
+      ? 'px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 bg-indigo-600 text-white'
+      : 'px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 text-slate-600 hover:bg-slate-100';
+  });
+  if (tab === 'export') renderExportCode();
+  icons();
+}
+
+function updatePreview(inputId, imgId){
+  const src = $(inputId).value.trim();
+  const img = $(imgId);
+  img.style.opacity = '1';
+  img.src = src || '';
+}
+
+function handleImageUpload(e, inputId, imgId){
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const tmp = new Image();
+    tmp.onload = () => {
+      const canvas = document.createElement('canvas');
+      const maxW = 500;
+      const scale = tmp.width > maxW ? maxW / tmp.width : 1;
+      canvas.width = Math.round(tmp.width * scale);
+      canvas.height = Math.round(tmp.height * scale);
+      canvas.getContext('2d').drawImage(tmp, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/png', 0.85);
+      $(inputId).value = dataUrl;
+      $(imgId).style.opacity = '1';
+      $(imgId).src = dataUrl;
+      toast('อัปโหลดและย่อขนาดรูปเรียบร้อย');
+    };
+    tmp.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function resetRentForm(){
+  $('rent-form-title').textContent = 'เพิ่มโมเดลให้เช่าใหม่';
+  $('rm-id').value = '';
+  $('rm-name').value = '';
+  $('rm-cat').value = 'bearbrick';
+  $('rm-status').value = 'free';
+  $('rm-scale').value = '1/1';
+  $('rm-size').value = 'สูง 35 ซม.';
+  $('rm-emoji').value = '🎭';
+  $('rm-img').value = 'picture/t1_2.png';
+  $('rm-p1').value = 500;
+  $('rm-p3').value = 1300;
+  $('rm-p7').value = 2600;
+  $('rm-p14').value = 4350;
+  $('rm-dep').value = 3000;
+  $('rm-desc').value = '';
+  updatePreview('rm-img','rm-preview');
+}
+
+function editRentModel(id){
+  const m = rentData.find(x=>x.id===id);
+  if (!m) return;
+  switchTab('rent');
+  $('rent-form-title').textContent = 'แก้ไขโมเดล: ' + m.name;
+  $('rm-id').value = m.id;
+  $('rm-name').value = m.name;
+  $('rm-cat').value = m.cat;
+  $('rm-status').value = m.status || 'free';
+  $('rm-scale').value = m.scale || '';
+  $('rm-size').value = m.size || '';
+  $('rm-emoji').value = m.emoji || '🎭';
+  $('rm-img').value = m.img || '';
+  $('rm-p1').value = m.p[1];
+  $('rm-p3').value = m.p[3];
+  $('rm-p7').value = m.p[7];
+  $('rm-p14').value = m.p[14];
+  $('rm-dep').value = m.deposit;
+  $('rm-desc').value = m.desc || '';
+  updatePreview('rm-img','rm-preview');
+}
+
+function saveRentModel(e){
+  e.preventDefault();
+  const id = $('rm-id').value || ('r' + Date.now());
+  const cat = $('rm-cat').value;
+  const item = {
+    id,
+    cat,
+    name: $('rm-name').value.trim(),
+    img: $('rm-img').value.trim(),
+    emoji: $('rm-emoji').value.trim() || '🎭',
+    scale: $('rm-scale').value.trim(),
+    size: $('rm-size').value.trim(),
+    p: {
+      1: Number($('rm-p1').value) || 0,
+      3: Number($('rm-p3').value) || 0,
+      7: Number($('rm-p7').value) || 0,
+      14: Number($('rm-p14').value) || 0
+    },
+    deposit: Number($('rm-dep').value) || 0,
+    status: $('rm-status').value,
+    desc: $('rm-desc').value.trim(),
+    g: CAT_GRADIENTS[cat] || 'from-indigo-600 to-cyan-600'
+  };
+  const idx = rentData.findIndex(x=>x.id===id);
+  if (idx >= 0) rentData[idx] = item;
+  else rentData.push(item);
+  saveStore();
+  renderRentList();
+  resetRentForm();
+  toast('บันทึกข้อมูลโมเดลแล้ว');
+}
+
+function toggleRentStatus(id){
+  const m = rentData.find(x=>x.id===id);
+  if (!m) return;
+  m.status = m.status === 'free' ? 'busy' : 'free';
+  saveStore();
+  renderRentList();
+  toast('อัปเดตสถานะโมเดลแล้ว');
+}
+
+function deleteRentModel(id){
+  if (!confirm('ยืนยันลบรายการโมเดลนี้?')) return;
+  rentData = rentData.filter(x=>x.id!==id);
+  saveStore();
+  renderRentList();
+  toast('ลบรายการโมเดลแล้ว');
+}
+
+function renderRentList(){
+  $('admin-rent-list').innerHTML = rentData.map(m => `
+    <div class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+      <div class="w-14 h-14 rounded-xl bg-white border border-slate-200 grid place-items-center shrink-0 p-1">
+        <img src="${m.img}" alt="${m.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'" class="max-h-12 w-auto object-contain">
+        <span style="display:none" class="text-2xl">${m.emoji || '🎭'}</span>
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="font-bold text-sm text-slate-900 truncate">${m.name}</div>
+        <div class="text-xs text-slate-500">1วัน ฿${fmt(m.p[1])} · 3วัน ฿${fmt(m.p[3])} · 7วัน ฿${fmt(m.p[7])} · 14วัน ฿${fmt(m.p[14])} · มัดจำ ฿${fmt(m.deposit)}</div>
+        <div class="text-[11px] text-slate-400 truncate">${m.img}</div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="toggleRentStatus('${m.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold ${m.status==='free'?'bg-emerald-100 text-emerald-700':'bg-amber-100 text-amber-800'}">
+          ${m.status==='free'?'ว่าง':'ติดคิว'}
+        </button>
+        <button onclick="editRentModel('${m.id}')" class="p-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+        <button onclick="deleteRentModel('${m.id}')" class="p-2 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+      </div>
+    </div>
+  `).join('');
+  icons();
+}
+
+function resetShopForm(){
+  $('shop-form-title').textContent = 'เพิ่ม / แก้ไขสินค้าพร้อมขาย';
+  $('si-id').value = '';
+  $('si-name').value = '';
+  $('si-cat').value = 'acc';
+  $('si-price').value = 290;
+  $('si-stock').value = 10;
+  $('si-emoji').value = '📦';
+  $('si-desc').value = '';
+}
+function editShopItem(id){
+  const s = shopData.find(x=>x.id===id);
+  if (!s) return;
+  switchTab('shop');
+  $('shop-form-title').textContent = 'แก้ไขสินค้า: ' + s.name;
+  $('si-id').value = s.id;
+  $('si-name').value = s.name;
+  $('si-cat').value = s.cat;
+  $('si-price').value = s.price;
+  $('si-stock').value = s.stock;
+  $('si-emoji').value = s.emoji || '📦';
+  $('si-desc').value = s.desc || '';
+}
+function saveShopItem(e){
+  e.preventDefault();
+  const id = $('si-id').value || ('s' + Date.now());
+  const cat = $('si-cat').value;
+  const item = {
+    id,
+    cat,
+    name: $('si-name').value.trim(),
+    emoji: $('si-emoji').value.trim() || '📦',
+    price: Number($('si-price').value) || 0,
+    stock: Number($('si-stock').value) || 0,
+    desc: $('si-desc').value.trim(),
+    g: CAT_GRADIENTS[cat] || 'from-slate-200 to-slate-400'
+  };
+  const idx = shopData.findIndex(x=>x.id===id);
+  if (idx >= 0) shopData[idx] = item;
+  else shopData.push(item);
+  saveStore();
+  renderShopList();
+  resetShopForm();
+  toast('บันทึกสินค้าแล้ว');
+}
+function deleteShopItem(id){
+  if (!confirm('ยืนยันลบสินค้านี้?')) return;
+  shopData = shopData.filter(x=>x.id!==id);
+  saveStore();
+  renderShopList();
+  toast('ลบสินค้าแล้ว');
+}
+function renderShopList(){
+  $('admin-shop-list').innerHTML = shopData.map(s => `
+    <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-11 h-11 rounded-xl bg-white border border-slate-200 grid place-items-center text-2xl shrink-0">${s.emoji || '📦'}</div>
+        <div class="min-w-0">
+          <div class="font-bold text-sm text-slate-900 truncate">${s.name}</div>
+          <div class="text-xs text-slate-500">ราคา ฿${fmt(s.price)} · คงเหลือ ${s.stock} ชิ้น</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="editShopItem('${s.id}')" class="p-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+        <button onclick="deleteShopItem('${s.id}')" class="p-2 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+      </div>
+    </div>
+  `).join('');
+  icons();
+}
+
+function fillSettingsForm(){
+  $('st-name').value = settingsData.shopName;
+  $('st-line').value = settingsData.lineId;
+  $('st-phone').value = settingsData.phone;
+  $('st-hours').value = settingsData.hours;
+  $('st-bank').value = settingsData.bank;
+  $('st-acc').value = settingsData.account;
+  $('st-pp').value = settingsData.promptpay;
+  $('st-ship-post').value = settingsData.postFee;
+}
+function saveSettings(e){
+  e.preventDefault();
+  settingsData = {
+    shopName: $('st-name').value.trim(),
+    lineId: $('st-line').value.trim(),
+    phone: $('st-phone').value.trim(),
+    hours: $('st-hours').value.trim(),
+    bank: $('st-bank').value.trim(),
+    account: $('st-acc').value.trim(),
+    promptpay: $('st-pp').value.trim(),
+    postFee: Number($('st-ship-post').value) || 0
+  };
+  saveStore();
+  toast('บันทึกการตั้งค่าร้านแล้ว');
+}
+
+function renderExportCode(){
+  const cleanRent = rentData.map(m => ({ ...m, img: m.img.startsWith('data:') ? 'picture/replace_me.png' : m.img }));
+  $('export-code').value =
+`const RENT_MODELS = ${JSON.stringify(cleanRent, null, 2)};\n\nconst SHOP_ITEMS = ${JSON.stringify(shopData, null, 2)};`;
+}
+function copyExportCode(){
+  navigator.clipboard?.writeText($('export-code').value);
+  toast('คัดลอกโค้ดสำหรับอัปเดตก่อนขึ้น GitHub แล้ว');
+}
+function resetAllDefaults(){
+  if (!confirm('ต้องการคืนค่าโมเดล สินค้า และการตั้งค่าทั้งหมดกลับเป็นค่าเริ่มต้นหรือไม่?')) return;
+  localStorage.removeItem(STORAGE_KEY_RENT);
+  localStorage.removeItem(STORAGE_KEY_SHOP);
+  localStorage.removeItem(STORAGE_KEY_SET);
+  showApp();
+  toast('คืนค่าเริ่มต้นเรียบร้อย');
+}
+
+resetRentForm();
+if (sessionStorage.getItem('mr_admin_auth') === '1') showApp();
+icons();
+</script>
+</body>
+</html>
