@@ -933,7 +933,7 @@ function validate(){
   if (!ok){ alert('กรุณากรอกข้อมูลให้ครบ: ' + miss.join(', ')); }
   return ok;
 }
-function sendToLine(){ onForm(); if (!validate()) return; window.open('https://line.me/R/ti/p/@812mbzjq' + encodeURIComponent(buildLineText()), '_blank'); toast('เปิด LINE พร้อมข้อความออเดอร์แล้ว'); }
+function sendToLine(){ onForm(); if (!validate()) return; window.open('https://line.me/R/oaMessage/@812mbzjq/?' + encodeURIComponent(buildLineText()), '_blank'); toast('เปิด LINE พร้อมข้อความออเดอร์แล้ว'); }
 function copyBill(){ onForm(); if (!validate()) return; copyText(buildLineText(), 'คัดลอกข้อความบิลแล้ว วางในแชท LINE ได้เลย'); }
 function copyText(text, msg){
   const done = ()=>toast(msg||'คัดลอกแล้ว');
